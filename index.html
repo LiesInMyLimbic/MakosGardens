@@ -1,42 +1,107 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mako's Gardens</title>
+<title>Green Tokyo Map</title>
+<meta name="claude:search" content="A live vector map of Tokyo's 23 special wards showing parks, gardens, groves and lawns in four greens on warm concrete grey, with streets in white and a pale blue-green bay. Zoom from the whole city down to single streets without blur, and jump to 27 notable gardens from a list. Poster-style city map with a dark green title strip.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
-  :root { --bg: #f4f1e8; --ink: #2f3a2c; --leaf: #5a7d4f; --muted: #7a8572; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #1b2119; --ink: #e8eadf; --leaf: #8fb37f; --muted: #a3ab9a; }
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    display: grid;
-    place-items: center;
-    padding: 2rem;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: Georgia, "Times New Roman", serif;
-  }
-  main { max-width: 36rem; text-align: center; }
-  svg { width: 72px; height: 72px; color: var(--leaf); }
-  h1 { margin: .6rem 0 0; font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: normal; }
-  .rule { width: 3rem; height: 2px; margin: 1.4rem auto; border: 0; background: var(--leaf); }
-  p { margin: 0; color: var(--muted); font-size: 1.1rem; line-height: 1.6; }
-</style>
-</head>
-<body>
-<main>
-  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M32 58V30"/>
-    <path d="M32 34c-10 0-18-7-18-18 10 0 18 7 18 18z"/>
-    <path d="M32 26c0-10 7-18 18-18 0 10-7 18-18 18z"/>
-    <path d="M20 58h24"/>
-  </svg>
-  <h1>Mako's Gardens</h1>
-  <hr class="rule">
-  <p>Something is growing here. Check back soon.</p>
-</main>
-</body>
-</html>
+@font-face{font-family:Maru;src:url(fonts/maru-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Maru;src:url(fonts/maru-medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Maru;src:url(fonts/maru-semibold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:InterTitle;src:url(fonts/inter-bold.woff2) format("woff2");font-weight:700}
+:root{--strip:#34502B;--light:#EAE6DF;--lawn:#B4C69A;--ink:#2B2A27;--acc:#BC4749;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#ADDDD6;font:16px/1.45 Maru,system-ui,sans-serif;color:var(--ink);overflow:hidden}
+#map{position:relative}
+footer{background:var(--strip);color:var(--light);padding:clamp(18px,3vh,32px) clamp(16px,4vw,48px) 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:end}
+h1{font:700 clamp(30px,min(5vw,6vh),60px)/.9 InterTitle,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.jp{font-weight:600;color:var(--lawn);font-size:clamp(24px,min(3.6vw,5vh),44px);line-height:1;text-align:right}
+.sub{text-align:right;margin:10px 0 0;font-size:clamp(13px,1.4vw,17px)}
+.stat{text-align:right;color:var(--lawn);font-size:13px;margin:4px 0 0}
+.row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:14px;margin-top:10px}
+.row i{display:inline-block;width:22px;height:12px;border:1px solid var(--light);border-radius:2px;margin-right:7px;vertical-align:-1px}
+.dot{width:12px!important;height:12px!important;border-radius:50%!important;border:0!important;background:var(--acc)}
+.src{margin-left:auto;color:var(--lawn);font-size:12px}
+.src a{color:inherit}
+#gbtn{position:absolute;left:12px;top:12px;z-index:3;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--strip);color:var(--light);font:500 15px Maru,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0003}
+#panel{position:absolute;left:12px;top:64px;bottom:12px;width:min(300px,calc(100% - 24px));z-index:3;background:#F4F1EB;border-radius:12px;box-shadow:0 4px 18px #0003;overflow:auto;display:none;padding:6px 0}
+#panel.open{display:block}
+#panel button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 16px;min-height:44px;cursor:pointer;font:inherit;color:inherit}
+#panel button:hover,#panel button:focus-visible{background:#BC47491a;outline:none}
+#panel button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);margin-top:7px;grid-row:span 2}
+#panel b{color:var(--acc);font-weight:600}
+#panel small{color:#6f695f;font-size:13px}
+.mk{display:flex;align-items:center;gap:7px;pointer-events:auto;cursor:pointer}
+.mk.w{flex-direction:row-reverse}
+.mk .d{width:13px;height:13px;border-radius:50%;background:var(--acc);border:2px solid #F4F1EB;flex:none}
+.mk .t{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;text-shadow:0 0 3px #F4F1EB,0 0 3px #F4F1EB,0 0 2px #F4F1EB}
+.mk.w .t{align-items:flex-end}
+.mk .k{color:var(--acc);font-weight:600;font-size:15px}
+.mk .e{color:var(--ink);font-weight:500;font-size:12px}
+.lowz .mk .e{display:none}
+.lowz .mk .k{font-size:13px}
+.lowz .mk.minor .t{display:none}
+.maplibregl-ctrl-attrib{font-family:Maru,sans-serif}
+@media(max-width:700px){footer{grid-template-columns:1fr}.jp,.sub,.stat{text-align:left}.src{margin-left:0}}
+</style></head><body>
+<div id="map"><button id="gbtn" aria-expanded="false" aria-controls="panel">Gardens</button><div id="panel" role="list"></div></div>
+<footer>
+<h1>Green<br>Tokyo<br>Map</h1>
+<div><div class="jp">緑の東京地図</div><p class="sub">Parks, gardens and groves with real planting in Tokyo's 23 special wards</p>
+<p class="stat">38.0 km² of green across 633 km² · 6.0% of the city</p></div>
+<div class="row"><span><i style="background:#2F4A25"></i>Garden 庭園</span><span><i style="background:#5D7944"></i>Grove 森</span><span><i style="background:#8DA672"></i>Park 公園</span><span><i style="background:#B4C69A"></i>Lawn 芝生</span><span><i class="dot"></i>Notable garden</span>
+<span class="src">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), via Overture Maps 2026-11</span></div>
+</footer>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script>
+{
+const D={"spots": [{"jp": "皇居東御苑", "en": "Imperial Palace East Gardens", "lon": 139.757396, "lat": 35.686703, "side": "E", "dy": 0}, {"jp": "日比谷公園", "en": "Hibiya Park", "lon": 139.75632, "lat": 35.67404, "side": "W", "dy": 0}, {"jp": "浜離宮恩賜庭園", "en": "Hama-rikyu Gardens", "lon": 139.763822, "lat": 35.660174, "side": "E", "dy": 250}, {"jp": "旧芝離宮恩賜庭園", "en": "Kyu-Shiba-rikyu Gardens", "lon": 139.758674, "lat": 35.654922, "side": "E", "dy": -300, "minor": true}, {"jp": "新宿御苑", "en": "Shinjuku Gyoen", "lon": 139.709547, "lat": 35.685077, "side": "E", "dy": 0}, {"jp": "明治神宮", "en": "Meiji Jingu Forest", "lon": 139.6993, "lat": 35.6764, "side": "W", "dy": 300}, {"jp": "代々木公園", "en": "Yoyogi Park", "lon": 139.695171, "lat": 35.671401, "side": "W", "dy": -300}, {"jp": "自然教育園", "en": "Institute for Nature Study", "lon": 139.719385, "lat": 35.638525, "side": "E", "dy": 0}, {"jp": "有栖川宮記念公園", "en": "Arisugawa Park", "lon": 139.725733, "lat": 35.652196, "side": "E", "dy": 0}, {"jp": "林試の森公園", "en": "Rinshi-no-Mori Park", "lon": 139.702685, "lat": 35.625343, "side": "E", "dy": 0}, {"jp": "等々力渓谷", "en": "Todoroki Valley", "lon": 139.645742, "lat": 35.605057, "side": "W", "dy": 0}, {"jp": "駒沢オリンピック公園", "en": "Komazawa Olympic Park", "lon": 139.662298, "lat": 35.625126, "side": "W", "dy": 0}, {"jp": "砧公園", "en": "Kinuta Park", "lon": 139.620153, "lat": 35.630507, "side": "W", "dy": 300}, {"jp": "小石川後楽園", "en": "Koishikawa Kōrakuen", "lon": 139.74915, "lat": 35.705362, "side": "E", "dy": 0}, {"jp": "小石川植物園", "en": "Koishikawa Botanical Garden", "lon": 139.744155, "lat": 35.720226, "side": "W", "dy": 250}, {"jp": "六義園", "en": "Rikugien", "lon": 139.746303, "lat": 35.7334, "side": "E", "dy": 0}, {"jp": "旧古河庭園", "en": "Kyu-Furukawa Gardens", "lon": 139.746239, "lat": 35.742451, "side": "W", "dy": 0}, {"jp": "上野恩賜公園", "en": "Ueno Park", "lon": 139.773, "lat": 35.7155, "side": "E", "dy": 0}, {"jp": "清澄庭園", "en": "Kiyosumi Gardens", "lon": 139.797786, "lat": 35.679981, "side": "E", "dy": 0}, {"jp": "向島百花園", "en": "Mukōjima-Hyakkaen", "lon": 139.815545, "lat": 35.724245, "side": "E", "dy": 0}, {"jp": "肥後細川庭園", "en": "Higo-Hosokawa Garden", "lon": 139.722365, "lat": 35.71326, "side": "W", "dy": -250}, {"jp": "石神井公園", "en": "Shakujii Park", "lon": 139.596199, "lat": 35.738141, "side": "E", "dy": 0}, {"jp": "光が丘公園", "en": "Hikarigaoka Park", "lon": 139.629662, "lat": 35.766293, "side": "E", "dy": 0}, {"jp": "水元公園", "en": "Mizumoto Park", "lon": 139.869419, "lat": 35.787845, "side": "W", "dy": 0}, {"jp": "葛西臨海公園", "en": "Kasai Rinkai Park", "lon": 139.859485, "lat": 35.642211, "side": "W", "dy": 0}, {"jp": "舎人公園", "en": "Toneri Park", "lon": 139.771, "lat": 35.796, "side": "W", "dy": 0}, {"jp": "東京港野鳥公園", "en": "Tokyo Port Wild Bird Park", "lon": 139.767107, "lat": 35.581531, "side": "W", "dy": 0}], "bounds": [139.48, 35.43000000000001, 140.0, 35.95]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url=new URL('tokyo.pmtiles',location.href).href;
+const protocol=new pmtiles.Protocol();
+maplibregl.addProtocol('pmtiles',protocol.tile);
+// Some hosts don't support byte-range requests: fall back to loading the whole file once.
+class BufSource{constructor(k,b){this.k=k;this.b=b}getKey(){return this.k}async getBytes(o,l){return{data:this.b.slice(o,o+l)}}}
+async function source(){
+  try{const p=new pmtiles.PMTiles(url);await p.getHeader();protocol.add(p);return}catch(e){}
+  const b=await (await fetch(url)).arrayBuffer();protocol.add(new pmtiles.PMTiles(new BufSource(url,b)));
+}
+const C={water:'#ADDDD6',land:'#D3CDC3',road:'#F4F1EB',rail:'#B5AEA2',ward:'#BDB6AA',park:'#8DA672',grass:'#B4C69A',wood:'#5D7944',garden:'#2F4A25'};
+const RW=[2.4,2.2,1.9,1.5,1.15,.7,.5];
+const rw=['match',['get','r'],0,RW[0],1,RW[1],2,RW[2],3,RW[3],4,RW[4],5,RW[5],RW[6]];
+const z=(a,b,c,d)=>['interpolate',['exponential',1.6],['zoom'],9,['*',rw,a],12,['*',rw,b],15,['*',rw,c],19,['*',rw,d]];
+const style={version:8,sources:{t:{type:'vector',url:'pmtiles://'+url,attribution:'© OpenStreetMap contributors, Overture Maps'}},layers:[
+ {id:'bg',type:'background',paint:{'background-color':C.water}},
+ {id:'land',type:'fill',source:'t','source-layer':'land',paint:{'fill-color':C.land}},
+ {id:'water',type:'fill',source:'t','source-layer':'water',paint:{'fill-color':C.water,'fill-outline-color':C.water}},
+ {id:'wline',type:'line',source:'t','source-layer':'waterline',paint:{'line-color':C.water,'line-width':['interpolate',['linear'],['zoom'],12,1.2,17,6]}},
+ {id:'rail',type:'line',source:'t','source-layer':'rail',paint:{'line-color':C.rail,'line-width':['interpolate',['linear'],['zoom'],10,.5,16,2]}},
+ {id:'road',type:'line',source:'t','source-layer':'road',layout:{'line-cap':'round','line-join':'round','line-sort-key':['-',10,['get','r']]},paint:{'line-color':C.road,'line-width':z(.25,.6,2,12)}},
+ ...['park','grass','wood','garden'].map(k=>({id:'g-'+k,type:'fill',source:'t','source-layer':'green',filter:['==',['get','cls'],k],paint:{'fill-color':C[k],'fill-outline-color':C[k]}})),
+ {id:'ward',type:'line',source:'t','source-layer':'ward',paint:{'line-color':C.ward,'line-width':1,'line-dasharray':[4,3]}}
+]};
+const [W,S,E,N]=D.bounds;
+const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':C.water}}]},
+ bounds:[[139.56,35.53],[139.92,35.82]],fitBoundsOptions:{padding:20},maxBounds:[[W,S],[E,N]],minZoom:9,maxZoom:19,
+ attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+source().then(()=>map.setStyle(style));
+const el=document.getElementById('map');
+const lowz=()=>el.classList.toggle('lowz',map.getZoom()<11);
+map.on('zoom',lowz);lowz();
+D.spots.forEach(s=>{const m=document.createElement('div');m.className='mk'+(s.side==='W'?' w':'')+(s.minor?' minor':'');
+ m.innerHTML=`<span class="d"></span><span class="t"><span class="k">${esc(s.jp)}</span><span class="e">${esc(s.en)}</span></span>`;
+ m.addEventListener('click',()=>fly(s));
+ new maplibregl.Marker({element:m,anchor:s.side==='W'?'right':'left',offset:[s.side==='W'?7:-7,-(s.dy||0)/22]}).setLngLat([s.lon,s.lat]).addTo(map);});
+const panel=document.getElementById('panel'),gbtn=document.getElementById('gbtn');
+panel.innerHTML=D.spots.map((s,i)=>`<button role="listitem" data-i="${i}"><b>${esc(s.jp)}</b><small>${esc(s.en)}</small></button>`).join('');
+function fly(s){map.flyTo({center:[s.lon,s.lat],zoom:15.5,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:1600});}
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fly(D.spots[+b.dataset.i]);if(innerWidth<700)toggle(false);});
+function toggle(o){panel.classList.toggle('open',o);gbtn.setAttribute('aria-expanded',o);}
+gbtn.addEventListener('click',()=>toggle(!panel.classList.contains('open')));
+}
+</script></body></html>
