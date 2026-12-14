@@ -2,33 +2,34 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Green Tokyo Map</title>
-<meta name="claude:search" content="A live vector map of Tokyo's 23 special wards showing parks, gardens, groves and lawns in four greens on warm concrete grey, with streets in white and a pale blue-green bay. Zoom from the whole city down to single streets without blur, and jump to 27 notable gardens from a list. Poster-style city map with a dark green title strip.">
+<meta name="claude:search" content="A live vector map of Tokyo's 23 special wards showing parks, gardens, groves and lawns in four greens on warm concrete grey, with streets in white and a pale blue-green bay. Zoom from the whole city down to single streets without blur, and open any of 27 notable gardens, from the map or a list, to see a card with its signature plants, when it is at its best, a month-by-month in-season chart and a filterable list of the plants it grows, with sources. Poster-style city map with a dark green title strip.">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:Maru;src:url(fonts/maru-regular.woff2) format("woff2");font-weight:400}
 @font-face{font-family:Maru;src:url(fonts/maru-medium.woff2) format("woff2");font-weight:500}
 @font-face{font-family:Maru;src:url(fonts/maru-semibold.woff2) format("woff2");font-weight:600}
 @font-face{font-family:InterTitle;src:url(fonts/inter-bold.woff2) format("woff2");font-weight:700}
-:root{--strip:#34502B;--light:#EAE6DF;--lawn:#B4C69A;--ink:#2B2A27;--acc:#BC4749;color-scheme:light}
+:root{--strip:#34502B;--wood:#5D7944;--light:#EAE6DF;--lawn:#B4C69A;--ink:#2B2A27;--acc:#6157C0;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#ADDDD6;font:16px/1.45 Maru,system-ui,sans-serif;color:var(--ink);overflow:hidden}
 #map{position:relative}
-footer{background:var(--strip);color:var(--light);padding:clamp(18px,3vh,32px) clamp(16px,4vw,48px) 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:end}
+body>footer{background:var(--light);color:var(--strip);padding:clamp(18px,3vh,32px) clamp(16px,4vw,48px) 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:end}
 h1{font:700 clamp(30px,min(5vw,6vh),60px)/.9 InterTitle,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
-.jp{font-weight:600;color:var(--lawn);font-size:clamp(24px,min(3.6vw,5vh),44px);line-height:1;text-align:right}
+footer .jp{font-weight:600;color:var(--wood);font-size:clamp(24px,min(3.6vw,5vh),44px);line-height:1;text-align:right}
 .sub{text-align:right;margin:10px 0 0;font-size:clamp(13px,1.4vw,17px)}
-.stat{text-align:right;color:var(--lawn);font-size:13px;margin:4px 0 0}
+.stat{text-align:right;color:var(--wood);font-size:13px;margin:4px 0 0}
 .row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:14px;margin-top:10px}
-.row i{display:inline-block;width:22px;height:12px;border:1px solid var(--light);border-radius:2px;margin-right:7px;vertical-align:-1px}
-.dot{width:12px!important;height:12px!important;border-radius:50%!important;border:0!important;background:var(--acc)}
-.src{margin-left:auto;color:var(--lawn);font-size:12px}
+.row i{display:inline-block;width:30px;height:20px;background:center/contain no-repeat;margin-right:8px;vertical-align:-5px}
+.row i.dot{width:20px}
+.src{margin-left:auto;color:var(--wood);font-size:12px}
 .src a{color:inherit}
 #gbtn{position:absolute;left:12px;top:12px;z-index:3;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--strip);color:var(--light);font:500 15px Maru,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0003}
 #panel{position:absolute;left:12px;top:64px;bottom:12px;width:min(300px,calc(100% - 24px));z-index:3;background:#F4F1EB;border-radius:12px;box-shadow:0 4px 18px #0003;overflow:auto;display:none;padding:6px 0}
 #panel.open{display:block}
 #panel button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 16px;min-height:44px;cursor:pointer;font:inherit;color:inherit}
-#panel button:hover,#panel button:focus-visible{background:#BC47491a;outline:none}
+#panel button:hover,#panel button:focus-visible{background:#6157C01a;outline:none}
 #panel button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);margin-top:7px;grid-row:span 2}
 #panel b{color:var(--acc);font-weight:600}
 #panel small{color:#6f695f;font-size:13px}
@@ -43,14 +44,129 @@ h1{font:700 clamp(30px,min(5vw,6vh),60px)/.9 InterTitle,Inter,system-ui,sans-ser
 .lowz .mk .k{font-size:13px}
 .lowz .mk.minor .t{display:none}
 .maplibregl-ctrl-attrib{font-family:Maru,sans-serif}
-@media(max-width:700px){footer{grid-template-columns:1fr}.jp,.sub,.stat{text-align:left}.src{margin-left:0}}
+@media(max-width:700px){body>footer{grid-template-columns:1fr}footer .jp,.sub,.stat{text-align:left}.src{margin-left:0}}
+/* garden card: tokens, fonts and focus rings scoped to the card */
+#card{color-scheme:light dark;--ink:light-dark(#2B2A27,#ECE8E1);font:16px/1.5 Inter,system-ui,sans-serif;text-align:left}
+#card .jp{font-family:"Noto Sans JP",sans-serif}
+#card button:focus-visible,#card summary:focus-visible,#card a:focus-visible,#card h2:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.maplibregl-ctrl-top-right{transition:right .25s}
+.mk .d{transition:box-shadow .15s}
+.mk:hover .d,.mk.hov .d{box-shadow:0 0 0 4px rgba(97,87,192,.22)}
+.mk .t{border-radius:6px;padding:2px 5px;margin:-2px -5px}
+.mk:hover .t,.mk.hov .t{background:rgba(97,87,192,.09);box-shadow:inset 0 0 0 1.5px rgba(97,87,192,.5)}
+.mk.sel{z-index:2}
+.mk.sel .d{animation:pulse 2.2s ease-out infinite}
+.mk.sel .t{box-shadow:inset 0 0 0 1.5px rgba(97,87,192,.75);background:#F4F1EBcc}
+.mk.sel.minor .t,.lowz .mk.sel .e{display:flex}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(97,87,192,.5)}80%,100%{box-shadow:0 0 0 16px rgba(97,87,192,0)}}
+#panel button.sel{background:#6157C01f}
+/* garden card */
+#card{position:absolute;top:12px;right:12px;bottom:12px;width:min(400px,calc(100% - 96px));background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;overflow:hidden;opacity:0;transform:translateX(14px);transition:opacity .2s,transform .28s cubic-bezier(.2,.7,.2,1);z-index:3}
+#card.in{opacity:1;transform:none}
+#card[hidden]{display:none}
+#map.open .maplibregl-ctrl-top-right{right:calc(min(400px,100% - 96px) + 24px)}
+.c-bar{display:flex;align-items:center;gap:2px;background:var(--band);color:#F1EDE4;padding:10px 12px 2px 22px;flex:none;position:relative;z-index:1}
+.c-head{background:var(--band);color:#F1EDE4;padding:0 12px 18px 22px;flex:none}
+.c-kick{flex:1;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#B9CC9C;font-weight:600}
+.c-bar button{width:38px;height:38px;border-radius:19px;border:0;background:transparent;color:#F1EDE4;font:400 22px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.c-bar button:hover{background:rgba(255,255,255,.12)}
+.c-head h2{margin:0;padding-right:10px}
+.c-head h2:focus:not(:focus-visible){outline:none}
+.c-head h2 .jp{display:block;font-size:30px;line-height:1.2;color:#EFC3E6;font-weight:700;letter-spacing:.02em}
+.c-head h2 .en{display:block;font-size:19px;font-weight:600;line-height:1.25;margin-top:3px}
+.c-meta{margin:8px 0 0;font-size:13px;color:#C9CFC0}
+.c-body{flex:1;overflow:auto;overscroll-behavior:contain;padding-bottom:22px}
+.c-sig{margin:18px 22px 0;font-size:15px;line-height:1.55;text-wrap:pretty}
+.sec{margin:22px 22px 0}
+.sec h3,.foot h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:600}
+.h3n{letter-spacing:0;text-transform:none;font-weight:500;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;line-height:1.3;padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--g) 11%,transparent)}
+.cal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.cal button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;gap:5px;color:var(--mut);font:600 11px Inter,sans-serif;border-radius:4px}
+.cal .bar{height:54px;display:flex;align-items:flex-end;border-radius:3px;background:color-mix(in srgb,var(--line) 40%,transparent);overflow:hidden}
+.cal .bar i{display:block;width:100%;background:var(--g);opacity:.72;border-radius:3px 3px 0 0;transition:opacity .15s}
+.cal button:hover .bar i{opacity:1}
+.cal button[aria-pressed=true] .bar i{background:var(--acc);opacity:1}
+.cal button[aria-pressed=true]{color:var(--acc)}
+.cal .ml{text-align:center;line-height:1}
+.cal .now .ml{color:var(--ink)}
+.cal .now .ml::after{content:"";display:block;width:4px;height:4px;border-radius:2px;background:var(--acc);margin:3px auto 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:none;color:var(--ink);font:500 13px Inter,sans-serif;padding:0 12px;min-height:34px;border-radius:999px;cursor:pointer}
+.seg button span{color:var(--mut);margin-left:5px;font-weight:400}
+.seg button:hover{border-color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.seg button[aria-pressed=true] span{color:inherit;opacity:.7}
+.fnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 0;font-size:13px;color:var(--mut)}
+.fnote button{border:0;background:none;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer;padding:6px 0}
+.empty{margin:14px 0 0;color:var(--mut);font-size:14px}
+.grp{display:flex;gap:6px;align-items:baseline;margin:18px 0 2px;font-size:12px;font-weight:600;color:var(--ink)}
+.grp span{color:var(--mut);font-weight:400}
+.grp .kd{align-self:center}
+.plist{list-style:none;margin:0 -22px;padding:0}
+.plist summary{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 22px;cursor:pointer;list-style:none}
+.plist summary::-webkit-details-marker{display:none}
+.plist summary:hover,.plist details[open]{background:color-mix(in srgb,var(--g) 7%,transparent)}
+.kd{width:8px;height:8px;border-radius:50%;background:var(--acc);display:block}
+.pn b{display:block;font-weight:600;font-size:14.5px;line-height:1.3}
+.pn .jp{display:block;font-size:12.5px;line-height:1.4;color:var(--mut)}
+.ms{display:grid;grid-template-columns:repeat(12,4px);gap:2px;height:16px}
+.ms i{background:color-mix(in srgb,var(--line) 75%,transparent);border-radius:1px}
+.ms i.on{background:var(--g)}
+.ms i.fm{box-shadow:0 0 0 1px var(--acc)}
+.ms i.on.fm{background:var(--acc);box-shadow:none}
+.ms-t{font-size:12px;color:var(--mut);text-align:right;width:70px;line-height:1.25}
+.pd{padding:0 22px 12px 42px;font-size:13.5px;line-height:1.5}
+.pd p{margin:5px 0 0}
+.pd .sci{margin-top:0;font-size:14px;color:var(--ink)}
+.pd .sci+.pt{margin-top:2px}
+.pd .pt{color:var(--mut);margin-top:0}
+.more summary{cursor:pointer;color:var(--mut);font-size:12.5px;list-style:none;padding:2px 0}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:" ▾"}
+.more[open] summary::after{content:" ▴"}
+.more a{display:block;font-size:12.5px;margin:2px 0 2px 12px;overflow-wrap:anywhere}
+.pd a,.foot a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mut) 50%,transparent);text-underline-offset:2px}
+.pd a:hover,.foot a:hover{text-decoration-color:currentColor}
+.foot{margin:28px 22px 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);line-height:1.5}
+.foot ul{list-style:none;padding:0;margin:0}
+.foot li{margin:0 0 5px}
+/* card palette: periwinkle + pink */
+#card{--card:light-dark(#FCF8FB,#211D29);--band:#3E3693;--g:light-dark(#6157C0,#ABA4F7);--line:light-dark(#E9DDEA,#3A3345);--mut:light-dark(#76698A,#ADA4BE);--pkx:light-dark(#E49BD3,#EFC3E6);--pkt:light-dark(#FBE7F6,#3A2A3D);--acc:var(--pkx);box-shadow:0 16px 48px rgba(62,54,147,.28),0 0 0 1px rgba(62,54,147,.12)}
+.c-kick{color:#F3C9EA}
+.c-meta{color:#D7D2F6}
+.c-bar button:hover{background:rgba(239,195,230,.18)}
+.chip{background:var(--pkt);color:light-dark(#4A3C7C,#F6DDF0)}
+.cal .bar{background:color-mix(in srgb,#EFC3E6 34%,transparent)}
+.cal .bar i{opacity:.85}
+.cal button[aria-pressed=true]{color:var(--g)}
+.seg button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--card)}
+.fnote button{color:var(--g)}
+.plist summary:hover,.plist details[open]{background:var(--pkt)}
+.foot a{color:var(--g)}
+#card{grid-area:1/1;position:relative;top:auto;right:auto;bottom:auto;justify-self:end;align-self:stretch;margin:12px;min-height:0}
+#map{grid-area:1/1}
+@media(max-width:760px){
+ #card{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:62vh;height:62dvh;border-radius:16px 16px 0 0;transform:translateY(28px)}
+ #card.in{transform:none}
+ #map.open .maplibregl-ctrl-top-right{right:0}
+ #card{display:block;margin:0;overflow:auto;overscroll-behavior:contain}
+ .c-body{overflow:visible}
+ .c-bar{position:sticky;top:0;padding-top:16px}
+ .c-bar::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,.28)}
+ .c-head h2 .jp{font-size:25px}
+ .c-head h2 .en{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){#card,.maplibregl-ctrl-top-right,.mk .d{transition:none}.mk.sel .d{animation:none!important}}
 </style></head><body>
 <div id="map"><button id="gbtn" aria-expanded="false" aria-controls="panel">Gardens</button><div id="panel" role="list"></div></div>
+<section id="card" role="dialog" aria-modal="false" aria-labelledby="c-title" hidden></section>
 <footer>
 <h1>Green<br>Tokyo<br>Map</h1>
 <div><div class="jp">緑の東京地図</div><p class="sub">Parks, gardens and groves with real planting in Tokyo's 23 special wards</p>
 <p class="stat">38.0 km² of green across 633 km² · 6.0% of the city</p></div>
-<div class="row"><span><i style="background:#2F4A25"></i>Garden 庭園</span><span><i style="background:#5D7944"></i>Grove 森</span><span><i style="background:#8DA672"></i>Park 公園</span><span><i style="background:#B4C69A"></i>Lawn 芝生</span><span><i class="dot"></i>Notable garden</span>
+<div class="row"><span><i style="background-image:url(legend/garden.svg)"></i>Garden 庭園</span><span><i style="background-image:url(legend/wood.svg)"></i>Grove 森</span><span><i style="background-image:url(legend/park.svg)"></i>Park 公園</span><span><i style="background-image:url(legend/grass.svg)"></i>Lawn 芝生</span><span><i class="dot" style="background-image:url(legend/accent.svg)"></i>Notable garden</span>
 <span class="src">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), via Overture Maps 2026-11</span></div>
 </footer>
 <script src="vendor/maplibre-gl.js"></script>
@@ -93,15 +209,95 @@ source().then(()=>map.setStyle(style));
 const el=document.getElementById('map');
 const lowz=()=>el.classList.toggle('lowz',map.getZoom()<11);
 map.on('zoom',lowz);lowz();
-D.spots.forEach(s=>{const m=document.createElement('div');m.className='mk'+(s.side==='W'?' w':'')+(s.minor?' minor':'');
+let G=null,pending=-1,cur=-1,st={cat:-1,mon:-1},closeT=0;
+const CATN=['Trees','Shrubs','Flowers','Water plants','Climbers','Grasses','Other'];
+const MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const NG=D.spots.length,nowM=new Date().getMonth(),SPOTS=D.spots;
+const safeUrl=u=>/^https?:\/\//i.test(u)?u:'#';
+const host=u=>{try{const x=new URL(u),seg=x.pathname.split('/').filter(Boolean).pop();return x.hostname.replace(/^www\./,'')+(seg?' / '+decodeURIComponent(seg).replace(/\.html?$/,''):'')}catch(e){return ''}};
+const card=document.getElementById('card'),mob=()=>matchMedia('(max-width:760px)').matches,calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function strip(q){if(!q.m)return`<span class="ms-t">${esc(q.b||'—')}</span>`;let h='';
+ for(let m=0;m<12;m++)h+=`<i class="${q.m>>m&1?'on':''}${m===st.mon?' fm':''}"></i>`;
+ return`<span class="ms" title="${esc(q.b)}" aria-label="In season: ${esc(q.b)}">${h}</span>`;}
+function row(q){const when=q.m&&q.b?`In season ${esc(q.b)}`:'';
+ return`<li><details><summary>${q.k?'<i class="kd" title="Highlight"></i>':'<i></i>'}<span class="pn"><b>${esc(q.en)}</b>${q.jp?`<span class="jp" lang="ja">${esc(q.jp)}</span>`:''}</span>${strip(q)}</summary>
+ <div class="pd">${q.sci?`<p class="sci"><i>${esc(q.sci)}</i></p>`:''}<p class="pt">${[esc(q.t),when].filter(Boolean).join(' · ')}</p>${q.n?`<p>${esc(q.n)}</p>`:''}</div></details></li>`;}
+function cardHTML(i){const g=G[i],p=SPOTS[i],mc=Array(12).fill(0),cc=Array(CATN.length).fill(0);
+ g.p.forEach(q=>{cc[q.c]++;for(let m=0;m<12;m++)if(q.m>>m&1)mc[m]++;});const mx=Math.max(1,...mc);
+ const chip=(c,l,n)=>`<button data-c="${c}" aria-pressed="false">${esc(l)}<span>${n}</span></button>`;
+ return`<div class="c-bar"><span class="c-kick">${i+1} of ${NG} · ${esc(g.ward)}</span>
+ <button data-a="prev" aria-label="Previous garden" title="Previous garden">‹</button><button data-a="next" aria-label="Next garden" title="Next garden">›</button><button data-a="close" aria-label="Close" title="Close (Esc)">×</button></div>
+ <header class="c-head"><h2 id="c-title" tabindex="-1"><span class="jp" lang="ja">${esc(p.jp)}</span><span class="en">${esc(p.en)}</span></h2>
+ ${g.area?`<p class="c-meta">${esc(g.area)}</p>`:''}</header>
+ <div class="c-body">${g.sig?`<p class="c-sig">${esc(g.sig)}</p>`:''}
+ ${g.best?`<div class="sec"><h3>At its best</h3><div class="chips">${g.best.split(/;\s*/).filter(Boolean).map(b=>`<span class="chip">${esc(b)}</span>`).join('')}</div></div>`:''}
+ <div class="sec"><h3>What's in season<span class="h3n">tap a month</span></h3>
+ <div class="cal" role="group" aria-label="Filter plants by month">${mc.map((n,m)=>`<button data-m="${m}" aria-pressed="false"${m===nowM?' class="now"':''} title="${MF[m]}: ${n} plant${n===1?'':'s'} in season" aria-label="${MF[m]}${m===nowM?' (this month)':''}: ${n} plant${n===1?'':'s'} in season"><span class="bar"><i style="height:${Math.round(n/mx*100)}%"></i></span><span class="ml">${'JFMAMJJASOND'[m]}</span></button>`).join('')}</div></div>
+ <div class="sec"><h3>What grows here<span class="h3n">${g.p.length} plants</span></h3>
+ <div class="seg" role="group" aria-label="Filter plants by kind">${chip(-1,'All',g.p.length)}${cc.map((n,c)=>n?chip(c,CATN[c],n):'').join('')}</div>
+ <div id="c-list" aria-live="polite"></div></div>
+ <footer class="foot"><h3>Sources</h3><ul>${g.src.map(([n,us])=>`<li><a href="${esc(safeUrl(us[0]))}" target="_blank" rel="noopener">${esc(n)} ↗</a>${us.length>1?`<details class="more"><summary>${us.length-1} more page${us.length>2?'s':''}</summary>${us.slice(1).map(u=>`<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(host(u))} ↗</a>`).join('')}</details>`:''}</li>`).join('')}</ul></footer></div>`;}
+function renderList(){const g=G[cur],f=g.p.filter(q=>(st.cat<0||q.c===st.cat)&&(st.mon<0||q.m>>st.mon&1)),key=f.filter(q=>q.k),rest=f.filter(q=>!q.k);
+ let h='';
+ if(st.cat>=0||st.mon>=0)h+=`<p class="fnote"><span>${f.length} ${st.cat>=0?esc(CATN[st.cat].toLowerCase()):f.length===1?'plant':'plants'}${st.mon>=0?' in season in '+MF[st.mon]:''}</span><button data-a="clear">Clear filter</button></p>`;
+ if(!f.length)h+=`<p class="empty">Nothing in this list for that filter.</p>`;
+ if(key.length)h+=`<h4 class="grp"><i class="kd"></i>Highlights <span>${key.length}</span></h4><ul class="plist">${key.map(row).join('')}</ul>`;
+ if(rest.length)h+=`<h4 class="grp">${key.length?'Also growing here':'Growing here'} <span>${rest.length}</span></h4><ul class="plist">${rest.map(row).join('')}</ul>`;
+ card.querySelector('#c-list').innerHTML=h;
+ card.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===st.cat));
+ card.querySelectorAll('.cal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===st.mon));}
+
+/* ---------- map camera with the card open ---------- */
+// The card covers part of the map, so flights centre the garden in the part that stays visible.
+// (Done with a flight offset rather than map padding: MapLibre 4 skips loading tiles under a large padding.)
+function pad(){if(cur<0)return{top:0,right:0,bottom:0,left:0};
+ if(mob()){const r=el.getBoundingClientRect(),ov=Math.round(r.bottom-(innerHeight-card.offsetHeight));return{top:0,right:0,bottom:Math.max(0,Math.min(ov,el.clientHeight-140)),left:0};}
+ return{top:0,right:card.offsetWidth+24,bottom:0,left:0};}
+function inView(s){const P=pad(),p=map.project([s.lon,s.lat]),m=48;
+ return p.x>P.left+m&&p.x<el.clientWidth-P.right-m&&p.y>P.top+m+24&&p.y<el.clientHeight-P.bottom-m;}
+function fly(s,z){map.flyTo({center:[s.lon,s.lat],zoom:z??Math.max(map.getZoom(),14.5),offset:(P=>[(P.left-P.right)/2,(P.top-P.bottom)/2])(pad()),duration:calm()?0:1400});}
+
+/* ---------- markers ---------- */
+const mks=D.spots.map((s,i)=>{const m=document.createElement('div');m.className='mk'+(s.side==='W'?' w':'')+(s.minor?' minor':'');
  m.innerHTML=`<span class="d"></span><span class="t"><span class="k">${esc(s.jp)}</span><span class="e">${esc(s.en)}</span></span>`;
- m.addEventListener('click',()=>fly(s));
- new maplibregl.Marker({element:m,anchor:s.side==='W'?'right':'left',offset:[s.side==='W'?7:-7,-(s.dy||0)/22]}).setLngLat([s.lon,s.lat]).addTo(map);});
+ m.addEventListener('click',e=>{e.stopPropagation();if(i!==cur)open(i);else if(!inView(s))fly(s);});
+ new maplibregl.Marker({element:m,anchor:s.side==='W'?'right':'left',offset:[s.side==='W'?7:-7,-(s.dy||0)/22]}).setLngLat([s.lon,s.lat]).addTo(map);return m;});
+map.on('click',e=>{if(e.originalEvent.target.closest&&e.originalEvent.target.closest('.mk'))return;if(cur>=0)close();});
+
+/* ---------- garden list ---------- */
 const panel=document.getElementById('panel'),gbtn=document.getElementById('gbtn');
 panel.innerHTML=D.spots.map((s,i)=>`<button role="listitem" data-i="${i}"><b>${esc(s.jp)}</b><small>${esc(s.en)}</small></button>`).join('');
-function fly(s){map.flyTo({center:[s.lon,s.lat],zoom:15.5,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:1600});}
-panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fly(D.spots[+b.dataset.i]);if(innerWidth<700)toggle(false);});
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+ if(i===cur&&!card.hidden)fly(D.spots[i]);else open(i,{fly:true,focus:e.detail===0});
+ if(innerWidth<700)toggle(false);});
+panel.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('button');mks.forEach((m,i)=>m.classList.toggle('hov',!!b&&+b.dataset.i===i));});
+panel.addEventListener('pointerleave',()=>mks.forEach(m=>m.classList.remove('hov')));
 function toggle(o){panel.classList.toggle('open',o);gbtn.setAttribute('aria-expanded',o);}
 gbtn.addEventListener('click',()=>toggle(!panel.classList.contains('open')));
+
+/* ---------- open and close the card ---------- */
+function open(i,o={}){if(!G){pending=i;return;}clearTimeout(closeT);cur=i;st={cat:-1,mon:-1};
+ card.innerHTML=cardHTML(i);renderList();card.hidden=false;card.scrollTop=0;el.classList.add('open');
+ requestAnimationFrame(()=>card.classList.add('in'));
+ mks.forEach((m,j)=>m.classList.toggle('sel',j===i));
+ panel.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));const lb=panel.querySelector(`[data-i="${i}"]`);
+ if(lb){lb.classList.add('sel');if(panel.classList.contains('open'))lb.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'});}
+ const s=D.spots[i];
+ if(o.fly||!inView(s))fly(s);
+ if(o.focus)card.querySelector('h2').focus({preventScroll:true});}
+function close(){if(cur<0)return;const i=cur,back=card.contains(document.activeElement);cur=-1;
+ card.classList.remove('in');el.classList.remove('open');closeT=setTimeout(()=>{if(cur<0)card.hidden=true;},300);
+ mks.forEach(m=>m.classList.remove('sel'));panel.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
+ if(back)(panel.classList.contains('open')?panel.querySelector(`[data-i="${i}"]`):gbtn).focus({preventScroll:true});}
+card.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!card.contains(b))return;
+ if(b.dataset.a==='close')close();
+ else if(b.dataset.a==='prev')open((cur+NG-1)%NG,{fly:true});
+ else if(b.dataset.a==='next')open((cur+1)%NG,{fly:true});
+ else if(b.dataset.a==='clear'){st={cat:-1,mon:-1};renderList();}
+ else if(b.dataset.m!=null){const m=+b.dataset.m;st.mon=st.mon===m?-1:m;renderList();}
+ else if(b.dataset.c!=null){const c=+b.dataset.c;st.cat=st.cat===c?-1:c;renderList();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur>=0)close();});
+fetch('gardens.json').then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{G=d;if(pending>=0)open(pending,{fly:true});})
+ .catch(()=>{gbtn.title='Plant lists could not load. Reload to try again.';});
 }
 </script></body></html>
